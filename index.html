@@ -198,12 +198,12 @@
           </select>
         </div>
         <div>
-          <label>Play Ad Cooldown (minutes, 0 = every play)</label>
-          <input id="a-int" type="number" min="0" max="1440" value="3" />
+          <label>Play Ad Cooldown (minutes, 0 = every new play)</label>
+          <input id="a-int" type="number" min="0" max="1440" value="0" />
         </div>
         <div>
           <label>Download Ad Cooldown (minutes, 0 = every tap)</label>
-          <input id="a-dl-int" type="number" min="0" max="1440" value="1" />
+          <input id="a-dl-int" type="number" min="0" max="1440" value="0" />
         </div>
       </div>
       <label>Browser Ad Page URL (HTML page for Chrome + PiP)</label>
@@ -346,8 +346,8 @@ let config = {
   adScriptUrl: "",
   adOnPlay: true,
   adOnDownload: true,
-  adIntervalMin: 3,
-  adDownloadIntervalMin: 1,
+  adIntervalMin: 0,
+  adDownloadIntervalMin: 0,
   localPushList: []
 };
 
