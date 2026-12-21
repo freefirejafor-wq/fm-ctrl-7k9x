@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="robots" content="noindex,nofollow" />
+<meta name="viewport" content="width=device-width,initial-scale=1.0" />
+<title>FreeMovie Admin Panel — Control Center</title>
+<style>
+  :root{
+    --bg:#06090d;--surface:#0e141b;--card:#131b24;--border:#1f2c3a;
+    --accent:#12d478;--accent2:#00c2ff;--danger:#ff4d5a;--warn:#ffb020;
+    --text:#f3f6fa;--muted:#8fa0b3;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;line-height:1.45;min-height:100vh}
+  header{position:sticky;top:0;z-index:20;background:rgba(6,9,13,.92);backdrop-filter:blur(14px);border-bottom:1px solid var(--border);padding:12px 18px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:17px}
+  .dot{width:12px;height:12px;border-radius:50%;background:linear-gradient(135deg,var(--accent2),var(--accent));box-shadow:0 0 12px var(--accent)}
+  .badge{font-size:11px;padding:3px 9px;border-radius:99px;background:rgba(18,212,120,.14);color:var(--accent);font-weight:700}
+  .spacer{flex:1}
+  .btn{border:none;border-radius:10px;padding:9px 14px;font-weight:700;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:.15s}
+  .btn:hover{filter:brightness(1.08);transform:translateY(-1px)}
+  .btn-primary{background:linear-gradient(90deg,var(--accent2),var(--accent));color:#03120b}
+  .btn-dark{background:var(--card);color:var(--text);border:1px solid var(--border)}
+  .btn-danger{background:rgba(255,77,90,.16);color:var(--danger);border:1px solid rgba(255,77,90,.4)}
+  .tabs{display:flex;gap:6px;overflow-x:auto;padding:10px 18px;border-bottom:1px solid var(--border);background:var(--surface)}
+  .tab{padding:8px 14px;border-radius:10px;font-size:13px;font-weight:700;color:var(--muted);cursor:pointer;white-space:nowrap;background:transparent;border:1px solid transparent}
+  .tab.active{background:rgba(18,212,120,.14);color:var(--accent);border-color:rgba(18,212,120,.35)}
+  main{max-width:1080px;margin:0 auto;padding:18px}
+  .panel{display:none}.panel.active{display:block}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px;margin-bottom:14px}
+  .card h3{font-size:15px;font-weight:800;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+  .stat{font-size:26px;font-weight:900;color:var(--accent)}
+  .muted{color:var(--muted);font-size:12.5px}
+  label{display:block;font-size:12px;color:var(--muted);font-weight:700;margin:10px 0 4px}
+  input,textarea,select{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:13.5px;outline:none}
+  input:focus,textarea:focus,select:focus{border-color:var(--accent)}
+  textarea{min-height:82px;resize:vertical}
+  .row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1;min-width:180px}
+  .switch-row{display:flex;align-items:center;justify-content:space-between;background:var(--bg);border:1px solid var(--border);padding:10px 12px;border-radius:11px;margin-top:8px}
+  .switch-row span{font-size:13.5px;font-weight:600}
+  input[type=checkbox]{width:42px;height:22px;appearance:none;background:#263545;border-radius:99px;position:relative;cursor:pointer;border:none;padding:0;transition:.15s}
+  input[type=checkbox]:checked{background:var(--accent)}
+  input[type=checkbox]::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;background:#fff;border-radius:50%;transition:.15s}
+  input[type=checkbox]:checked::after{left:23px}
+  /* Android Lockscreen Notification Preview (exact MovieBox style!) */
+  .notif-mock{background:linear-gradient(135deg,#2a323b,#1b2128);border:1px solid rgba(255,255,255,.15);border-radius:20px;padding:14px 16px;display:flex;gap:12px;align-items:center;max-width:420px;box-shadow:0 12px 30px rgba(0,0,0,.45)}
+  .notif-body{flex:1;min-width:0}
+  .notif-app{font-size:11.5px;color:#b8c4d0;margin-bottom:4px;display:flex;align-items:center;gap:6px}
+  .notif-title{font-weight:800;font-size:14.5px;color:#fff;margin-bottom:3px;word-wrap:break-word}
+  .notif-text{font-size:12.5px;color:#d6dde6;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .notif-thumb{width:64px;height:82px;border-radius:10px;object-fit:cover;background:#0e141b;flex-shrink:0;border:1px solid rgba(255,255,255,.14)}
+  .push-item{display:flex;gap:12px;align-items:center;background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-top:8px}
+  pre{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:12px;overflow:auto;font-size:12px;color:#7df7b8;max-height:380px}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--accent);color:#02160c;font-weight:800;padding:10px 20px;border-radius:99px;font-size:13px;display:none;z-index:99;box-shadow:0 8px 28px rgba(0,0,0,.5)}
+  .step{display:flex;gap:12px;background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:12px;margin-top:8px}
+  .step-num{width:28px;height:28px;border-radius:50%;background:var(--accent);color:#04150d;font-weight:900;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="dot"></span> FreeMovie Admin Panel <span class="badge">LIVE</span></div>
+  <div class="spacer"></div>
+  <button class="btn btn-dark" onclick="loadFromLive()">↻ Load Live</button>
+  <button class="btn btn-primary" onclick="switchTab('publish')">☁️ Publish Changes</button>
+</header>
+
+<div class="tabs">
+  <button class="tab active" data-tab="dash" onclick="switchTab('dash')">📊 Dashboard</button>
+  <button class="tab" data-tab="update" onclick="switchTab('update')">🚀 Online Update</button>
+  <button class="tab" data-tab="push" onclick="switchTab('push')">🔔 Push Notifications</button>
+  <button class="tab" data-tab="features" onclick="switchTab('features')">🎛️ Features &amp; Region</button>
+  <button class="tab" data-tab="notice" onclick="switchTab('notice')">📢 Notices &amp; Maintenance</button>
+  <button class="tab" data-tab="firebase" onclick="switchTab('firebase')">🔥 Firebase Setup</button>
+  <button class="tab" data-tab="publish" onclick="switchTab('publish')">☁️ Publish Live</button>
+</div>
+
+<main>
+  <!-- DASHBOARD -->
+  <section id="panel-dash" class="panel active">
+    <div class="grid">
+      <div class="card"><h3>Latest Release</h3><div class="stat" id="st-ver">v—</div><div class="muted" id="st-apk">Fetching from FreeMovie-Releases…</div></div>
+      <div class="card"><h3>Maintenance Mode</h3><div class="stat" id="st-maint">OFF</div><div class="muted">Toggle remotely with zero reinstall</div></div>
+      <div class="card"><h3>Queued Push Drops</h3><div class="stat" id="st-push">0</div><div class="muted">Auto daily MovieBox-style push: <b id="st-auto">ON</b></div></div>
+      <div class="card"><h3>Region Mode</h3><div class="stat" id="st-region">AUTO</div><div class="muted">BD safe • IN / Global smart routing</div></div>
+    </div>
+    <div class="card">
+      <h3>Quick Links &amp; Tools</h3>
+      <div class="row">
+        <a class="btn btn-dark" href="https://console.firebase.google.com/project/freemovie-cfecc/overview" target="_blank" rel="noopener">🔥 Firebase Overview</a>
+        <a class="btn btn-dark" href="https://console.firebase.google.com/project/freemovie-cfecc/messaging" target="_blank" rel="noopener">🔔 Send FCM Push</a>
+        <a class="btn btn-dark" href="https://console.firebase.google.com/project/freemovie-cfecc/crashlytics" target="_blank" rel="noopener">🐞 Crashlytics</a>
+        <a class="btn btn-dark" href="https://console.firebase.google.com/project/freemovie-cfecc/analytics" target="_blank" rel="noopener">📊 Analytics</a>
+        <a class="btn btn-dark" href="https://console.firebase.google.com/project/freemovie-cfecc/config" target="_blank" rel="noopener">🎛️ Remote Config</a>
+        <a class="btn btn-dark" href="https://freefirejafor-wq.github.io/FreeMovie-Releases/" target="_blank" rel="noopener">🌐 Download Page</a>
+        <button class="btn btn-primary" onclick="autoFillLatestRelease()">⚡ Auto-Fill Latest APK</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ONLINE UPDATE -->
+  <section id="panel-update" class="panel">
+    <div class="card">
+      <h3>🚀 Online Auto-Update Manager (In-App Download &amp; Install)</h3>
+      <div class="row">
+        <div><label>Latest Version Code (integer, e.g. 119)</label><input id="u-code" type="number" /></div>
+        <div><label>Latest Version Name (e.g. 2.19)</label><input id="u-name" type="text" placeholder="2.19" /></div>
+      </div>
+      <label>Direct HTTPS APK URL</label>
+      <input id="u-url" type="url" placeholder="https://github.com/freefirejafor-wq/FreeMovie-Releases/releases/download/v2.19/FreeMovie-Mobile-release.apk" />
+      <label>Changelog (shown inside Update Popup)</label>
+      <textarea id="u-log" placeholder="- Faster 4K streaming&#10;- Bug fixes & smooth UI"></textarea>
+      <div class="switch-row"><span>Force Update (users must update to continue)</span><input id="u-force" type="checkbox" /></div>
+      <div style="margin-top:12px" class="row">
+        <button class="btn btn-dark" onclick="autoFillLatestRelease()">⚡ Pull Latest from GitHub Releases</button>
+        <button class="btn btn-primary" onclick="applyForm();toast('Update config staged!')">✓ Save Draft</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- PUSH NOTIFICATIONS -->
+  <section id="panel-push" class="panel">
+    <div class="card">
+      <h3>🔔 MovieBox-Style Rich Push Composer (Live Lockscreen Preview)</h3>
+      <div class="row">
+        <div>
+          <label>Title (e.g. "Lord of the Mysteries" is calling...)</label>
+          <input id="p-title" oninput="renderNotifPreview()" value='"Lord of the Mysteries" is calling...' />
+          <label>Body Message</label>
+          <textarea id="p-body" oninput="renderNotifPreview()">Whispers stir as a veil of gray fog envelops age-old secrets — watch now in HD &amp; 4K!</textarea>
+          <label>Poster / Big Picture Image URL (https://...)</label>
+          <input id="p-img" oninput="renderNotifPreview()" placeholder="https://image.tmdb.org/t/p/w500/..." />
+          <div class="row">
+            <div><label>Open Movie Title on Tap</label><input id="p-target" placeholder="Lord of the Mysteries" /></div>
+            <div><label>Target Region</label><select id="p-region"><option value="all">ALL Users</option><option value="bd">Bangladesh (BD)</option><option value="in">India (IN)</option><option value="global">Global</option></select></div>
+          </div>
+          <label>Or Deep Link URL / Tab (optional)</label>
+          <input id="p-url" placeholder="https://... or leave blank to open movie" />
+          <div style="margin-top:12px" class="row">
+            <button class="btn btn-primary" onclick="addPushToQueue()">➕ Add to Remote Push Queue</button>
+            <button class="btn btn-dark" onclick="copyFcmPayload()">📋 Copy FCM v1 JSON</button>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px">
+          <div class="muted">Live Android Lockscreen Preview</div>
+          <div class="notif-mock">
+            <div class="notif-body">
+              <div class="notif-app">🎬 <b>FreeMovie</b> · Just now</div>
+              <div class="notif-title" id="pv-title">"Lord of the Mysteries" is calling...</div>
+              <div class="notif-text" id="pv-body">Whispers stir as a veil of gray fog envelops age-old secrets — watch now in HD &amp; 4K!</div>
+            </div>
+            <img id="pv-img" class="notif-thumb" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='82'%3E%3Crect width='64' height='82' fill='%2313202e'/%3E%3Ctext x='50%25' y='52%25' fill='%2312d478' font-size='22' text-anchor='middle' dominant-baseline='middle'%3E%F0%9F%8E%AC%3C/text%3E%3C/svg%3E" alt="poster" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>🤖 Automatic Daily Smart Push (Zero Server Needed!)</h3>
+      <div class="switch-row"><span>Auto Daily Trending Movie Notification (like MovieBox DailyRec)</span><input id="f-autopush" type="checkbox" checked /></div>
+      <label>Preferred Hour (0–23 local time)</label>
+      <input id="f-pushhour" type="number" min="0" max="23" value="20" />
+    </div>
+
+    <div class="card">
+      <h3>Queued Remote Broadcasts (<span id="q-count">0</span>)</h3>
+      <div class="muted">Every phone fetches this queue automatically on open &amp; daily background sync — deduplicated by ID so each user gets it once!</div>
+      <div id="push-queue-list"></div>
+    </div>
+  </section>
+
+  <!-- FEATURES & REGION -->
+  <section id="panel-features" class="panel">
+    <div class="card">
+      <h3>🎛️ Full In-App Feature Controls</h3>
+      <div class="switch-row"><span>Enable Live Sports</span><input id="f-sports" type="checkbox" checked /></div>
+      <div class="switch-row"><span>Enable Bangla Live TV</span><input id="f-bdtv" type="checkbox" checked /></div>
+      <div class="switch-row"><span>Enable Offline Downloads</span><input id="f-dl" type="checkbox" checked /></div>
+      <div class="switch-row"><span>Enable Search</span><input id="f-search" type="checkbox" checked /></div>
+      <div class="switch-row"><span>Enable Floating Mini PiP</span><input id="f-pip" type="checkbox" checked /></div>
+      <hr style="border-color:var(--border);margin:14px 0" />
+      <h3 style="margin-bottom:6px">💰 Remote Ads Control (App + Download Page)</h3>
+      <div class="switch-row"><span>Enable Remote Web Ad inside App</span><input id="a-on" type="checkbox" /></div>
+      <label>Ad Script URL (https://...)</label>
+      <input id="a-url" type="url" placeholder="https://capitalhospitals.org/1/..." />
+      <label>Show Interval (minutes — prevents spam)</label>
+      <input id="a-int" type="number" min="5" max="1440" value="20" />
+      <div class="row">
+        <div>
+          <label>Default Region Mode</label>
+          <select id="f-region">
+            <option value="auto">AUTO (Device Timezone)</option>
+            <option value="bd">Bangladesh (BD Locked)</option>
+            <option value="in">India (IN)</option>
+            <option value="global">Global</option>
+          </select>
+        </div>
+      </div>
+      <label>Primary API Host Override (if domain ever gets blocked)</label>
+      <input id="f-api" type="url" placeholder="https://h5-api.aoneroom.com (leave empty for default)" />
+      <label>Backup API Host Override</label>
+      <input id="f-backup-api" type="url" placeholder="https://movie-box.co" />
+      <label>Pinned Hero Titles (comma separated)</label>
+      <input id="f-pinned" placeholder="Dune: Part Three, Avengers: Doomsday" />
+      <label>Hidden Home Categories (comma separated)</label>
+      <input id="f-hidden" placeholder="e.g. Education, Career" />
+    </div>
+  </section>
+
+  <!-- NOTICES & MAINTENANCE -->
+  <section id="panel-notice" class="panel">
+    <div class="card">
+      <h3>🛠️ Maintenance Mode</h3>
+      <div class="switch-row"><span>Enable Full-Screen Maintenance Overlay</span><input id="m-on" type="checkbox" /></div>
+      <label>Title</label><input id="m-title" value="Server Maintenance" />
+      <label>Message</label><textarea id="m-msg">We are upgrading servers to give you faster 4K streaming. Please check back shortly.</textarea>
+    </div>
+    <div class="card">
+      <h3>📢 In-App Popup Notice &amp; Home Ticker Bar</h3>
+      <div class="switch-row"><span>Show Popup Notice on App Launch</span><input id="n-on" type="checkbox" /></div>
+      <div class="row">
+        <div><label>Notice ID (change ID to re-show to everyone)</label><input id="n-id" value="notice_v1" /></div>
+        <div><label>Button Text</label><input id="n-btn" value="Join Telegram" /></div>
+      </div>
+      <label>Notice Title</label><input id="n-title" placeholder="Join our Telegram Channel!" />
+      <label>Notice Message</label><textarea id="n-msg" placeholder="Get instant movie requests, updates &amp; live match links."></textarea>
+      <label>Notice Action URL (https://...)</label><input id="n-url" placeholder="https://t.me/yourchannel" />
+      <div class="switch-row"><span>Allow User to Dismiss</span><input id="n-dismiss" type="checkbox" checked /></div>
+      <hr style="border-color:var(--border);margin:14px 0" />
+      <div class="switch-row"><span>Enable Top Home Announcement Bar</span><input id="b-on" type="checkbox" /></div>
+      <label>Announcement Bar Text</label><input id="b-text" placeholder="🔥 New v2.19 update live — tap to download!" />
+      <label>Announcement Click URL</label><input id="b-url" placeholder="https://freefirejafor-wq.github.io/FreeMovie-Releases/" />
+      <hr style="border-color:var(--border);margin:14px 0" />
+      <div class="row">
+        <div><label>Telegram URL</label><input id="l-tg" placeholder="https://t.me/..." /></div>
+        <div><label>Support URL</label><input id="l-sup" placeholder="https://..." /></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FIREBASE GUIDE -->
+  <section id="panel-firebase" class="panel">
+    <div class="card">
+      <h3>🔥 ২ মিনিটে ফ্রি Firebase চালু করার গাইড (Analytics + Crashlytics + FCM Push + Remote Config)</h3>
+      <div class="muted">FreeMovie-App-এর ভেতরে সব Firebase কোড আগেই রেডি আছে — শুধু নিচের <b>google-services.json</b> ফাইলটা দিলেই অটো চালু হয়ে যাবে!</div>
+      <div class="step"><div class="step-num">1</div><div><b>Firebase Console-এ যান:</b> <a href="https://console.firebase.google.com/" target="_blank" style="color:var(--accent)">console.firebase.google.com</a> → <b>Add Project</b> (সম্পূর্ণ ফ্রি Spark প্ল্যান)।</div></div>
+      <div class="step"><div class="step-num">2</div><div><b>Android App যোগ করুন:</b> Package name ঠিক এটা দিন: <code>com.aistudio.freemovie.kvwmrx</code> (হুবহু মিলতে হবে!)।</div></div>
+      <div class="step"><div class="step-num">3</div><div><b>google-services.json ডাউনলোড করুন</b> এবং <code>FreeMovie-App/app/google-services.json</code>-এ রেখে Push করুন। GitHub Actions অটো Detect করে Firebase Analytics + Crashlytics + FCM + Remote Config অ্যাক্টিভ করে দেবে!</div></div>
+      <div class="step"><div class="step-num">4</div><div><b>FCM Push পাঠাতে:</b> Firebase Console → Messaging → New Campaign → Topic: <code>all</code> (অথবা <code>region_bd</code>, <code>region_in</code>, <code>region_global</code>) — Image URL দিলে হুবহু MovieBox-এর মতো পোস্টারসহ যাবে!</div></div>
+      <div class="step"><div class="step-num">5</div><div><b>Remote Config Keys (ঐচ্ছিক):</b> <code>maintenance_mode</code>, <code>force_update</code>, <code>latest_version_code</code>, <code>apk_url</code>, <code>notice_enabled</code>, <code>notice_message</code>, <code>region_mode</code>, <code>enable_sports</code>।</div></div>
+    </div>
+  </section>
+
+  <!-- PUBLISH -->
+  <section id="panel-publish" class="panel">
+    <div class="card">
+      <h3>☁️ Publish Live to ALL Phones (via FreeMovie-Releases CDN)</h3>
+      <div class="muted">এখানে <b>GitHub Personal Access Token</b> দিয়ে সরাসরি <code>freefirejafor-wq/FreeMovie-Releases/main/remote-config.json</code> আপডেট করতে পারবেন (টোকেন শুধু আপনার ব্রাউজার মেমোরিতেই থাকবে, কোথাও সেভ হবে না!)।</div>
+      <label>GitHub Token (only needed for 1-click publish)</label>
+      <input id="gh-token" type="password" placeholder="ghp_... (never stored on any server)" />
+      <div style="margin-top:12px" class="row">
+        <button class="btn btn-primary" onclick="publishToGitHub()">🚀 Publish Live to ALL Users</button>
+        <button class="btn btn-dark" onclick="copyConfigJson()">📋 Copy JSON</button>
+        <button class="btn btn-dark" onclick="downloadConfigJson()">⬇ Download remote-config.json</button>
+      </div>
+      <label style="margin-top:14px">Generated remote-config.json Preview</label>
+      <pre id="json-preview">{}</pre>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const LIVE_CONFIG_URL = "https://raw.githubusercontent.com/freefirejafor-wq/FreeMovie-Releases/main/remote-config.json";
+const RELEASES_API = "https://api.github.com/repos/freefirejafor-wq/FreeMovie-Releases/releases/latest";
+const TARGET_REPO = "freefirejafor-wq/FreeMovie-Releases";
+const TARGET_PATH = "remote-config.json";
+
+let config = {
+  configVersion: 1,
+  updatedAt: new Date().toISOString(),
+  latestVersionCode: 0,
+  latestVersionName: "",
+  apkUrl: "",
+  changelog: "",
+  forceUpdate: false,
+  maintenanceMode: false,
+  maintenanceTitle: "Server Maintenance",
+  maintenanceMessage: "We are upgrading servers to give you faster 4K streaming. Please check back shortly.",
+  noticeEnabled: false,
+  noticeId: "notice_v1",
+  noticeTitle: "",
+  noticeMessage: "",
+  noticeButtonText: "OK",
+  noticeUrl: "",
+  noticeDismissible: true,
+  bannerEnabled: false,
+  bannerText: "",
+  bannerUrl: "",
+  enableSports: true,
+  enableBanglaTv: true,
+  enableDownloads: true,
+  enableSearch: true,
+  enableMiniPip: true,
+  enableAutoDailyPush: true,
+  dailyPushHour: 20,
+  regionMode: "auto",
+  apiBaseOverride: "",
+  backupApiBase: "",
+  pinnedHeroTitles: [],
+  hiddenCategories: [],
+  telegramUrl: "",
+  websiteUrl: "https://freefirejafor-wq.github.io/FreeMovie-Releases/",
+  supportUrl: "",
+  adEnabled: false,
+  adScriptUrl: "",
+  adIntervalMin: 20,
+  localPushList: []
+};
+
+function toast(msg){const t=document.getElementById("toast");t.textContent=msg;t.style.display="block";clearTimeout(window._tt);window._tt=setTimeout(()=>t.style.display="none",2600)}
+function switchTab(id){
+  document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===id));
+  document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("active",p.id==="panel-"+id));
+  applyForm();
+}
+function fillForm(){
+  document.getElementById("u-code").value = config.latestVersionCode||"";
+  document.getElementById("u-name").value = config.latestVersionName||"";
+  document.getElementById("u-url").value = config.apkUrl||"";
+  document.getElementById("u-log").value = config.changelog||"";
+  document.getElementById("u-force").checked = !!config.forceUpdate;
+  document.getElementById("m-on").checked = !!config.maintenanceMode;
+  document.getElementById("m-title").value = config.maintenanceTitle||"";
+  document.getElementById("m-msg").value = config.maintenanceMessage||"";
+  document.getElementById("n-on").checked = !!config.noticeEnabled;
+  document.getElementById("n-id").value = config.noticeId||"notice_v1";
+  document.getElementById("n-title").value = config.noticeTitle||"";
+  document.getElementById("n-msg").value = config.noticeMessage||"";
+  document.getElementById("n-btn").value = config.noticeButtonText||"OK";
+  document.getElementById("n-url").value = config.noticeUrl||"";
+  document.getElementById("n-dismiss").checked = config.noticeDismissible!==false;
+  document.getElementById("b-on").checked = !!config.bannerEnabled;
+  document.getElementById("b-text").value = config.bannerText||"";
+  document.getElementById("b-url").value = config.bannerUrl||"";
+  document.getElementById("f-sports").checked = config.enableSports!==false;
+  document.getElementById("f-bdtv").checked = config.enableBanglaTv!==false;
+  document.getElementById("f-dl").checked = config.enableDownloads!==false;
+  document.getElementById("f-search").checked = config.enableSearch!==false;
+  document.getElementById("f-pip").checked = config.enableMiniPip!==false;
+  document.getElementById("a-on").checked = !!config.adEnabled;
+  document.getElementById("a-url").value = config.adScriptUrl||"";
+  document.getElementById("a-int").value = config.adIntervalMin ?? 20;
+  document.getElementById("f-autopush").checked = config.enableAutoDailyPush!==false;
+  document.getElementById("f-pushhour").value = config.dailyPushHour ?? 20;
+  document.getElementById("f-region").value = config.regionMode||"auto";
+  document.getElementById("f-api").value = config.apiBaseOverride||"";
+  document.getElementById("f-backup-api").value = config.backupApiBase||"";
+  document.getElementById("f-pinned").value = (config.pinnedHeroTitles||[]).join(", ");
+  document.getElementById("f-hidden").value = (config.hiddenCategories||[]).join(", ");
+  document.getElementById("l-tg").value = config.telegramUrl||"";
+  document.getElementById("l-sup").value = config.supportUrl||"";
+  renderQueue(); updateStats();
+}
+function applyForm(){
+  config.updatedAt = new Date().toISOString();
+  config.latestVersionCode = parseInt(document.getElementById("u-code").value||"0",10)||0;
+  config.latestVersionName = document.getElementById("u-name").value.trim();
+  config.apkUrl = document.getElementById("u-url").value.trim();
+  config.changelog = document.getElementById("u-log").value;
+  config.forceUpdate = document.getElementById("u-force").checked;
+  config.maintenanceMode = document.getElementById("m-on").checked;
+  config.maintenanceTitle = document.getElementById("m-title").value.trim();
+  config.maintenanceMessage = document.getElementById("m-msg").value.trim();
+  config.noticeEnabled = document.getElementById("n-on").checked;
+  config.noticeId = document.getElementById("n-id").value.trim()||"notice_v1";
+  config.noticeTitle = document.getElementById("n-title").value.trim();
+  config.noticeMessage = document.getElementById("n-msg").value.trim();
+  config.noticeButtonText = document.getElementById("n-btn").value.trim()||"OK";
+  config.noticeUrl = document.getElementById("n-url").value.trim();
+  config.noticeDismissible = document.getElementById("n-dismiss").checked;
+  config.bannerEnabled = document.getElementById("b-on").checked;
+  config.bannerText = document.getElementById("b-text").value.trim();
+  config.bannerUrl = document.getElementById("b-url").value.trim();
+  config.enableSports = document.getElementById("f-sports").checked;
+  config.enableBanglaTv = document.getElementById("f-bdtv").checked;
+  config.enableDownloads = document.getElementById("f-dl").checked;
+  config.enableSearch = document.getElementById("f-search").checked;
+  config.enableMiniPip = document.getElementById("f-pip").checked;
+  config.adEnabled = document.getElementById("a-on").checked;
+  config.adScriptUrl = document.getElementById("a-url").value.trim();
+  config.adIntervalMin = Math.max(5, parseInt(document.getElementById("a-int").value||"20",10));
+  config.enableAutoDailyPush = document.getElementById("f-autopush").checked;
+  config.dailyPushHour = parseInt(document.getElementById("f-pushhour").value||"20",10);
+  config.regionMode = document.getElementById("f-region").value;
+  config.apiBaseOverride = document.getElementById("f-api").value.trim();
+  config.backupApiBase = document.getElementById("f-backup-api").value.trim();
+  config.pinnedHeroTitles = document.getElementById("f-pinned").value.split(",").map(s=>s.trim()).filter(Boolean);
+  config.hiddenCategories = document.getElementById("f-hidden").value.split(",").map(s=>s.trim()).filter(Boolean);
+  config.telegramUrl = document.getElementById("l-tg").value.trim();
+  config.supportUrl = document.getElementById("l-sup").value.trim();
+  document.getElementById("json-preview").textContent = JSON.stringify(config,null,2);
+  updateStats();
+}
+function updateStats(){
+  document.getElementById("st-maint").textContent = config.maintenanceMode?"ON":"OFF";
+  document.getElementById("st-maint").style.color = config.maintenanceMode?"var(--danger)":"var(--accent)";
+  document.getElementById("st-push").textContent = (config.localPushList||[]).length;
+  document.getElementById("st-auto").textContent = config.enableAutoDailyPush?"ON":"OFF";
+  document.getElementById("st-region").textContent = (config.regionMode||"auto").toUpperCase();
+}
+function renderNotifPreview(){
+  document.getElementById("pv-title").textContent = document.getElementById("p-title").value||"FreeMovie";
+  document.getElementById("pv-body").textContent = document.getElementById("p-body").value||"";
+  const img = document.getElementById("p-img").value.trim();
+  if(img.startsWith("http")) document.getElementById("pv-img").src = img;
+}
+function addPushToQueue(){
+  const title = document.getElementById("p-title").value.trim();
+  const body = document.getElementById("p-body").value.trim();
+  if(!title){toast("Enter notification title");return;}
+  config.localPushList = config.localPushList||[];
+  config.localPushList.unshift({
+    id: "push_" + Date.now(),
+    title,
+    body,
+    imageUrl: document.getElementById("p-img").value.trim(),
+    targetTitle: document.getElementById("p-target").value.trim(),
+    targetId: "",
+    targetUrl: document.getElementById("p-url").value.trim(),
+    targetTab: "",
+    targetRegion: document.getElementById("p-region").value,
+    enabled: true
+  });
+  renderQueue(); applyForm(); toast("Added to Remote Push Queue!");
+}
+function removePush(i){config.localPushList.splice(i,1);renderQueue();applyForm();}
+function renderQueue(){
+  const box = document.getElementById("push-queue-list");
+  const list = config.localPushList||[];
+  document.getElementById("q-count").textContent = list.length;
+  if(!list.length){box.innerHTML='<div class="muted" style="margin-top:8px">No broadcasts queued yet.</div>';return;}
+  box.innerHTML = list.map((it,i)=>`<div class="push-item">
+    <div style="flex:1;min-width:0"><b>${it.title}</b> <span class="badge">${(it.targetRegion||"all").toUpperCase()}</span><div class="muted">${it.body||""}</div></div>
+    <button class="btn btn-danger" onclick="removePush(${i})">Delete</button>
+  </div>`).join("");
+}
+function copyFcmPayload(){
+  const payload = {
+    message:{
+      topic: document.getElementById("p-region").value==="all"?"all":"region_"+document.getElementById("p-region").value,
+      notification:{title:document.getElementById("p-title").value.trim(),body:document.getElementById("p-body").value.trim(),image:document.getElementById("p-img").value.trim()||undefined},
+      data:{targetTitle:document.getElementById("p-target").value.trim(),targetUrl:document.getElementById("p-url").value.trim(),channel_id:"fm_movie_drops"}
+    }
+  };
+  navigator.clipboard.writeText(JSON.stringify(payload,null,2));
+  toast("FCM v1 JSON copied!");
+}
+function copyConfigJson(){applyForm();navigator.clipboard.writeText(JSON.stringify(config,null,2));toast("remote-config.json copied!");}
+function downloadConfigJson(){
+  applyForm();
+  const blob = new Blob([JSON.stringify(config,null,2)],{type:"application/json"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="remote-config.json";a.click();
+}
+async function autoFillLatestRelease(){
+  try{
+    const r = await fetch(RELEASES_API);
+    if(!r.ok) throw new Error("HTTP "+r.status);
+    const d = await r.json();
+    const tag = (d.tag_name||"").replace(/^v/,"");
+    const parts = tag.split(".").map(x=>parseInt(x,10)||0);
+    const code = parts.length>=2 && parts[0]===2 ? 100+parts[1] : (parts[0]*100+(parts[1]||0));
+    const apk = (d.assets||[]).find(a=>a.name.endsWith(".apk"))?.browser_download_url||"";
+    document.getElementById("st-ver").textContent = "v"+tag;
+    document.getElementById("st-apk").textContent = apk?"APK ready on FreeMovie-Releases":"No APK asset";
+    config.latestVersionCode = code;
+    config.latestVersionName = tag;
+    config.apkUrl = apk;
+    if(!config.changelog) config.changelog = d.body||"";
+    fillForm(); applyForm(); toast("Loaded latest release v"+tag);
+  }catch(e){toast("Could not load release: "+e.message)}
+}
+async function loadFromLive(){
+  try{
+    const r = await fetch(LIVE_CONFIG_URL+"?t="+Date.now());
+    if(r.ok){config = {...config,...await r.json()};fillForm();applyForm();toast("Loaded live remote-config.json");}
+    else toast("No live remote-config.json published yet — using template");
+  }catch(e){toast("Fetch error: "+e.message)}
+}
+async function publishToGitHub(){
+  applyForm();
+  const token = document.getElementById("gh-token").value.trim();
+  if(!token){toast("Paste your GitHub Token first");return;}
+  config.configVersion = (config.configVersion||1)+1;
+  const content = btoa(unescape(encodeURIComponent(JSON.stringify(config,null,2))));
+  const api = `https://api.github.com/repos/${TARGET_REPO}/contents/${TARGET_PATH}`;
+  const hdrs = {Authorization:`token ${token}`,Accept:"application/vnd.github+json","Content-Type":"application/json"};
+  try{
+    let sha = undefined;
+    const g = await fetch(api,{headers:hdrs});
+    if(g.ok){const gd=await g.json();sha=gd.sha;}
+    const p = await fetch(api,{method:"PUT",headers:hdrs,body:JSON.stringify({message:`chore(config): update remote-config v${config.configVersion}`,content,sha})});
+    if(!p.ok){const err=await p.text();throw new Error(p.status+" "+err.slice(0,120));}
+    document.getElementById("json-preview").textContent = JSON.stringify(config,null,2);
+    toast("✅ Published live! All users will sync automatically.");
+  }catch(e){toast("Publish failed: "+e.message)}
+}
+fillForm(); applyForm(); autoFillLatestRelease(); loadFromLive();
+</script>
+</body>
+</html>
