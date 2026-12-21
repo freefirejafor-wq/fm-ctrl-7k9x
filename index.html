@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta name="robots" content="noindex,nofollow" />
 <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+<meta name="robots" content="noindex,nofollow" />
 <title>FreeMovie Admin Panel — Control Center</title>
 <style>
   :root{
@@ -180,12 +180,32 @@
       <div class="switch-row"><span>Enable Search</span><input id="f-search" type="checkbox" checked /></div>
       <div class="switch-row"><span>Enable Floating Mini PiP</span><input id="f-pip" type="checkbox" checked /></div>
       <hr style="border-color:var(--border);margin:14px 0" />
-      <h3 style="margin-bottom:6px">💰 Remote Ads Control (App + Download Page)</h3>
-      <div class="switch-row"><span>Enable Remote Web Ad inside App</span><input id="a-on" type="checkbox" /></div>
-      <label>Ad Script URL (https://...)</label>
+      <h3 style="margin-bottom:6px">💰 Remote Ads Control (App + Browser PiP + Download Page)</h3>
+      <div class="switch-row"><span>Enable Remote Ads inside App</span><input id="a-on" type="checkbox" /></div>
+      <div class="switch-row"><span>Show Ad on Video Play (Browser + Floating PiP)</span><input id="a-play" type="checkbox" checked /></div>
+      <div class="switch-row"><span>Show Ad on Download Button (Browser + PiP + Background DL)</span><input id="a-dl" type="checkbox" checked /></div>
+      <div class="row">
+        <div>
+          <label>Ad Display Mode</label>
+          <select id="a-mode">
+            <option value="browser_pip">Browser + Floating PiP (Recommended)</option>
+            <option value="popup">In-App Popup on Launch</option>
+            <option value="both">Both (Browser PiP + Launch Popup)</option>
+          </select>
+        </div>
+        <div>
+          <label>Play Ad Cooldown (minutes, 0 = every play)</label>
+          <input id="a-int" type="number" min="0" max="1440" value="3" />
+        </div>
+        <div>
+          <label>Download Ad Cooldown (minutes, 0 = every tap)</label>
+          <input id="a-dl-int" type="number" min="0" max="1440" value="1" />
+        </div>
+      </div>
+      <label>Browser Ad Page URL (HTML page for Chrome + PiP)</label>
+      <input id="a-page" type="url" placeholder="https://freefirejafor-wq.github.io/FreeMovie-Releases/ad.html" />
+      <label>Ad Script URL (used for Popup mode)</label>
       <input id="a-url" type="url" placeholder="https://capitalhospitals.org/1/..." />
-      <label>Show Interval (minutes — prevents spam)</label>
-      <input id="a-int" type="number" min="5" max="1440" value="20" />
       <div class="row">
         <div>
           <label>Default Region Mode</label>
@@ -315,8 +335,13 @@ let config = {
   websiteUrl: "https://freefirejafor-wq.github.io/FreeMovie-Releases/",
   supportUrl: "",
   adEnabled: false,
+  adMode: "browser_pip",
+  adPageUrl: "https://freefirejafor-wq.github.io/FreeMovie-Releases/ad.html",
   adScriptUrl: "",
-  adIntervalMin: 20,
+  adOnPlay: true,
+  adOnDownload: true,
+  adIntervalMin: 3,
+  adDownloadIntervalMin: 1,
   localPushList: []
 };
 
@@ -351,8 +376,13 @@ function fillForm(){
   document.getElementById("f-search").checked = config.enableSearch!==false;
   document.getElementById("f-pip").checked = config.enableMiniPip!==false;
   document.getElementById("a-on").checked = !!config.adEnabled;
+  document.getElementById("a-play").checked = config.adOnPlay!==false;
+  document.getElementById("a-dl").checked = config.adOnDownload!==false;
+  document.getElementById("a-mode").value = config.adMode||"browser_pip";
+  document.getElementById("a-page").value = config.adPageUrl||"https://freefirejafor-wq.github.io/FreeMovie-Releases/ad.html";
   document.getElementById("a-url").value = config.adScriptUrl||"";
-  document.getElementById("a-int").value = config.adIntervalMin ?? 20;
+  document.getElementById("a-int").value = config.adIntervalMin ?? 3;
+  document.getElementById("a-dl-int").value = config.adDownloadIntervalMin ?? 1;
   document.getElementById("f-autopush").checked = config.enableAutoDailyPush!==false;
   document.getElementById("f-pushhour").value = config.dailyPushHour ?? 20;
   document.getElementById("f-region").value = config.regionMode||"auto";
@@ -390,8 +420,13 @@ function applyForm(){
   config.enableSearch = document.getElementById("f-search").checked;
   config.enableMiniPip = document.getElementById("f-pip").checked;
   config.adEnabled = document.getElementById("a-on").checked;
+  config.adOnPlay = document.getElementById("a-play").checked;
+  config.adOnDownload = document.getElementById("a-dl").checked;
+  config.adMode = document.getElementById("a-mode").value||"browser_pip";
+  config.adPageUrl = document.getElementById("a-page").value.trim()||"https://freefirejafor-wq.github.io/FreeMovie-Releases/ad.html";
   config.adScriptUrl = document.getElementById("a-url").value.trim();
-  config.adIntervalMin = Math.max(5, parseInt(document.getElementById("a-int").value||"20",10));
+  config.adIntervalMin = Math.max(0, parseInt(document.getElementById("a-int").value||"3",10));
+  config.adDownloadIntervalMin = Math.max(0, parseInt(document.getElementById("a-dl-int").value||"1",10));
   config.enableAutoDailyPush = document.getElementById("f-autopush").checked;
   config.dailyPushHour = parseInt(document.getElementById("f-pushhour").value||"20",10);
   config.regionMode = document.getElementById("f-region").value;
