@@ -108,7 +108,11 @@
         <div><label>Latest Version Name (e.g. 2.19)</label><input id="u-name" type="text" placeholder="2.19" /></div>
       </div>
       <label>Direct HTTPS APK URL</label>
-      <input id="u-url" type="url" placeholder="https://github.com/freefirejafor-wq/FreeMovie-Releases/releases/download/v2.19/FreeMovie-Mobile-release.apk" />
+      <input id="u-url" type="url" placeholder="https://github.com/freefirejafor-wq/FreeMovie-Releases/releases/download/v2.28/FreeMovie-Mobile-release.apk" />
+      <div class="row">
+        <div><label>Website Download URL (shown on Full-Screen Update page)</label><input id="u-web" type="url" placeholder="https://freefirejafor-wq.github.io/FreeMovie-Releases/" /></div>
+        <div><label>Telegram Update Channel URL (shown on Full-Screen Update page)</label><input id="u-tg" type="url" placeholder="https://t.me/yourchannel" /></div>
+      </div>
       <label>Changelog (shown inside Update Popup)</label>
       <textarea id="u-log" placeholder="- Faster 4K streaming&#10;- Bug fixes & smooth UI"></textarea>
       <div class="switch-row"><span>Force Update (users must update to continue)</span><input id="u-force" type="checkbox" /></div>
@@ -278,8 +282,10 @@
       <h3>☁️ Publish Live to ALL Phones (via FreeMovie-Releases CDN)</h3>
       <div class="muted">এখানে <b>GitHub Personal Access Token</b> দিয়ে সরাসরি <code>freefirejafor-wq/FreeMovie-Releases/main/remote-config.json</code> আপডেট করতে পারবেন (টোকেন শুধু আপনার ব্রাউজার মেমোরিতেই থাকবে, কোথাও সেভ হবে না!)।</div>
       <label>GitHub Token (only needed for 1-click publish)</label>
-      <input id="gh-token" type="password" placeholder="ghp_... (never stored on any server)" />
+      <input id="gh-token" type="password" placeholder="ghp_... or github_pat_... (never stored on any server)" />
+      <div id="pub-status" class="muted" style="margin-top:8px;padding:10px 12px;background:var(--bg);border:1px solid var(--border);border-radius:10px">Status: Ready — enter a token with Contents R/W on FreeMovie-Releases to test or publish.</div>
       <div style="margin-top:12px" class="row">
+        <button class="btn btn-dark" onclick="testGitHubToken()">🔍 Test Token &amp; Access</button>
         <button class="btn btn-primary" onclick="publishToGitHub()">🚀 Publish Live to ALL Users</button>
         <button class="btn btn-dark" onclick="copyConfigJson()">📋 Copy JSON</button>
         <button class="btn btn-dark" onclick="downloadConfigJson()">⬇ Download remote-config.json</button>
@@ -355,6 +361,8 @@ function fillForm(){
   document.getElementById("u-code").value = config.latestVersionCode||"";
   document.getElementById("u-name").value = config.latestVersionName||"";
   document.getElementById("u-url").value = config.apkUrl||"";
+  document.getElementById("u-web").value = config.websiteUrl||"https://freefirejafor-wq.github.io/FreeMovie-Releases/";
+  document.getElementById("u-tg").value = config.telegramUrl||"";
   document.getElementById("u-log").value = config.changelog||"";
   document.getElementById("u-force").checked = !!config.forceUpdate;
   document.getElementById("m-on").checked = !!config.maintenanceMode;
@@ -399,6 +407,12 @@ function applyForm(){
   config.latestVersionCode = parseInt(document.getElementById("u-code").value||"0",10)||0;
   config.latestVersionName = document.getElementById("u-name").value.trim();
   config.apkUrl = document.getElementById("u-url").value.trim();
+  const uWeb = document.getElementById("u-web").value.trim();
+  const uTg = document.getElementById("u-tg").value.trim();
+  const lTg = document.getElementById("l-tg").value.trim();
+  config.websiteUrl = uWeb || "https://freefirejafor-wq.github.io/FreeMovie-Releases/";
+  config.telegramUrl = uTg || lTg;
+  if(document.getElementById("l-tg").value.trim() !== config.telegramUrl) document.getElementById("l-tg").value = config.telegramUrl;
   config.changelog = document.getElementById("u-log").value;
   config.forceUpdate = document.getElementById("u-force").checked;
   config.maintenanceMode = document.getElementById("m-on").checked;
@@ -434,7 +448,8 @@ function applyForm(){
   config.backupApiBase = document.getElementById("f-backup-api").value.trim();
   config.pinnedHeroTitles = document.getElementById("f-pinned").value.split(",").map(s=>s.trim()).filter(Boolean);
   config.hiddenCategories = document.getElementById("f-hidden").value.split(",").map(s=>s.trim()).filter(Boolean);
-  config.telegramUrl = document.getElementById("l-tg").value.trim();
+  config.telegramUrl = document.getElementById("l-tg").value.trim() || document.getElementById("u-tg").value.trim();
+  document.getElementById("u-tg").value = config.telegramUrl;
   config.supportUrl = document.getElementById("l-sup").value.trim();
   document.getElementById("json-preview").textContent = JSON.stringify(config,null,2);
   updateStats();
@@ -472,13 +487,27 @@ function addPushToQueue(){
   renderQueue(); applyForm(); toast("Added to Remote Push Queue!");
 }
 function removePush(i){config.localPushList.splice(i,1);renderQueue();applyForm();}
+function esc(s){return String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");}
+function utf8ToB64(str){const bytes=new TextEncoder().encode(str);let bin="";for(let i=0;i<bytes.length;i++)bin+=String.fromCharCode(bytes[i]);return btoa(bin);}
+function b64ToUtf8(b64){const bin=atob(b64.replace(/\s+/g,""));const bytes=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);return new TextDecoder().decode(bytes);}
+function safeCopy(text, okMsg){
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(()=>toast(okMsg)).catch(()=>fallbackCopy(text, okMsg));
+  }else{fallbackCopy(text, okMsg);}
+}
+function fallbackCopy(text, okMsg){
+  const ta=document.createElement("textarea");ta.value=text;ta.style.position="fixed";ta.style.opacity="0";
+  document.body.appendChild(ta);ta.select();try{document.execCommand("copy");toast(okMsg);}catch(_){toast("Select JSON below & copy manually");}
+  document.body.removeChild(ta);
+}
+function setPubStatus(msg, color){const el=document.getElementById("pub-status");if(!el)return;el.textContent=msg;el.style.color=color||"var(--muted)";}
 function renderQueue(){
   const box = document.getElementById("push-queue-list");
   const list = config.localPushList||[];
   document.getElementById("q-count").textContent = list.length;
   if(!list.length){box.innerHTML='<div class="muted" style="margin-top:8px">No broadcasts queued yet.</div>';return;}
   box.innerHTML = list.map((it,i)=>`<div class="push-item">
-    <div style="flex:1;min-width:0"><b>${it.title}</b> <span class="badge">${(it.targetRegion||"all").toUpperCase()}</span><div class="muted">${it.body||""}</div></div>
+    <div style="flex:1;min-width:0"><b>${esc(it.title)}</b> <span class="badge">${esc((it.targetRegion||"all").toUpperCase())}</span><div class="muted">${esc(it.body||"")}</div></div>
     <button class="btn btn-danger" onclick="removePush(${i})">Delete</button>
   </div>`).join("");
 }
@@ -490,59 +519,130 @@ function copyFcmPayload(){
       data:{targetTitle:document.getElementById("p-target").value.trim(),targetUrl:document.getElementById("p-url").value.trim(),channel_id:"fm_movie_drops"}
     }
   };
-  navigator.clipboard.writeText(JSON.stringify(payload,null,2));
-  toast("FCM v1 JSON copied!");
+  safeCopy(JSON.stringify(payload,null,2), "FCM v1 JSON copied!");
 }
-function copyConfigJson(){applyForm();navigator.clipboard.writeText(JSON.stringify(config,null,2));toast("remote-config.json copied!");}
+function copyConfigJson(){applyForm();safeCopy(JSON.stringify(config,null,2), "remote-config.json copied!");}
 function downloadConfigJson(){
   applyForm();
   const blob = new Blob([JSON.stringify(config,null,2)],{type:"application/json"});
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="remote-config.json";a.click();
 }
-async function autoFillLatestRelease(){
-  try{
-    const r = await fetch(RELEASES_API);
-    if(!r.ok) throw new Error("HTTP "+r.status);
-    const d = await r.json();
-    const tag = (d.tag_name||"").replace(/^v/,"");
-    const parts = tag.split(".").map(x=>parseInt(x,10)||0);
-    const code = parts.length>=2 && parts[0]===2 ? 100+parts[1] : (parts[0]*100+(parts[1]||0));
-    const apk = (d.assets||[]).find(a=>a.name.endsWith(".apk"))?.browser_download_url||"";
-    document.getElementById("st-ver").textContent = "v"+tag;
-    document.getElementById("st-apk").textContent = apk?"APK ready on FreeMovie-Releases":"No APK asset";
-    config.latestVersionCode = code;
-    config.latestVersionName = tag;
-    config.apkUrl = apk;
-    if(!config.changelog) config.changelog = d.body||"";
-    fillForm(); applyForm(); toast("Loaded latest release v"+tag);
-  }catch(e){toast("Could not load release: "+e.message)}
+async function fetchLatestReleaseObj(){
+  const r = await fetch(RELEASES_API+"?t="+Date.now(), {cache:"no-store"});
+  if(!r.ok) throw new Error("HTTP "+r.status);
+  const d = await r.json();
+  const tag = (d.tag_name||"").replace(/^v/,"");
+  const parts = tag.split(".").map(x=>parseInt(x,10)||0);
+  const code = parts.length>=2 && parts[0]===2 ? 100+parts[1] : (parts[0]*100+(parts[1]||0));
+  const apk = (d.assets||[]).find(a=>a.name && a.name.endsWith(".apk"))?.browser_download_url||"";
+  return {tag, code, apk, body: d.body||""};
 }
-async function loadFromLive(){
+async function autoFillLatestRelease(silent){
   try{
-    const r = await fetch(LIVE_CONFIG_URL+"?t="+Date.now());
-    if(r.ok){config = {...config,...await r.json()};fillForm();applyForm();toast("Loaded live remote-config.json");}
-    else toast("No live remote-config.json published yet — using template");
-  }catch(e){toast("Fetch error: "+e.message)}
+    const rel = await fetchLatestReleaseObj();
+    document.getElementById("st-ver").textContent = "v"+rel.tag;
+    document.getElementById("st-apk").textContent = rel.apk?"APK ready on FreeMovie-Releases":"No APK asset";
+    config.latestVersionCode = rel.code;
+    config.latestVersionName = rel.tag;
+    config.apkUrl = rel.apk;
+    if(!config.changelog || !silent) config.changelog = rel.body||config.changelog;
+    fillForm(); applyForm();
+    if(!silent) toast("Loaded latest release v"+rel.tag);
+  }catch(e){if(!silent) toast("Could not load release: "+e.message);}
+}
+async function loadFromLive(silent){
+  const token = (document.getElementById("gh-token")?.value||"").trim();
+  try{
+    let loaded = null;
+    if(token){
+      const api = `https://api.github.com/repos/${TARGET_REPO}/contents/${TARGET_PATH}`;
+      const r = await fetch(api+"?t="+Date.now(), {headers:{Authorization:`token ${token}`,Accept:"application/vnd.github+json"},cache:"no-store"});
+      if(r.ok){const gd=await r.json();loaded=JSON.parse(b64ToUtf8(gd.content||""));}
+    }
+    if(!loaded){
+      const r = await fetch(LIVE_CONFIG_URL+"?t="+Date.now(), {cache:"no-store"});
+      if(r.ok) loaded = await r.json();
+    }
+    if(loaded){
+      config = {...config, ...loaded};
+      fillForm(); applyForm();
+      if(!silent) toast("Loaded live remote-config.json (v"+(config.configVersion||1)+")");
+      setPubStatus("✅ Loaded live remote-config.json (v"+(config.configVersion||1)+") — app latest v"+(config.latestVersionName||"?"), "var(--accent)");
+      return true;
+    }
+    if(!silent) toast("No live remote-config.json found — using template");
+    return false;
+  }catch(e){if(!silent) toast("Fetch error: "+e.message);return false;}
+}
+async function testGitHubToken(){
+  const token = document.getElementById("gh-token").value.trim();
+  if(!token){toast("Paste your GitHub Token first");setPubStatus("⚠️ Please paste a GitHub Token first.", "var(--warn)");return;}
+  setPubStatus("⏳ Testing token & repo permissions…", "var(--muted)");
+  const hdrs = {Authorization:`token ${token}`,Accept:"application/vnd.github+json"};
+  try{
+    const ur = await fetch("https://api.github.com/user", {headers:hdrs,cache:"no-store"});
+    if(!ur.ok) throw new Error("Invalid token (HTTP "+ur.status+")");
+    const u = await ur.json();
+    const rr = await fetch(`https://api.github.com/repos/${TARGET_REPO}`, {headers:hdrs,cache:"no-store"});
+    if(!rr.ok) throw new Error("Cannot access "+TARGET_REPO+" (HTTP "+rr.status+")");
+    const repo = await rr.json();
+    const canPush = repo.permissions ? !!repo.permissions.push : true;
+    if(!canPush){
+      setPubStatus(`⚠️ Logged in as ${u.login}, but token does NOT have write permission on ${TARGET_REPO}.`, "var(--warn)");
+      toast("Read-only token!");
+    }else{
+      setPubStatus(`✅ Verified! Logged in as ${u.login} — ready to publish live to ${TARGET_REPO}.`, "var(--accent)");
+      toast("✅ Token verified ("+u.login+")!");
+    }
+  }catch(e){
+    setPubStatus("❌ Test failed: "+e.message, "var(--danger)");
+    toast("Test failed: "+e.message);
+  }
 }
 async function publishToGitHub(){
   applyForm();
   const token = document.getElementById("gh-token").value.trim();
-  if(!token){toast("Paste your GitHub Token first");return;}
-  config.configVersion = (config.configVersion||1)+1;
-  const content = btoa(unescape(encodeURIComponent(JSON.stringify(config,null,2))));
+  if(!token){toast("Paste your GitHub Token first");setPubStatus("⚠️ Paste your GitHub Token first.", "var(--warn)");return;}
+  const nextVer = (parseInt(config.configVersion||1,10)||1)+1;
+  const payloadCfg = {...config, configVersion: nextVer, updatedAt: new Date().toISOString()};
+  const content = utf8ToB64(JSON.stringify(payloadCfg,null,2));
   const api = `https://api.github.com/repos/${TARGET_REPO}/contents/${TARGET_PATH}`;
   const hdrs = {Authorization:`token ${token}`,Accept:"application/vnd.github+json","Content-Type":"application/json"};
+  setPubStatus("⏳ Publishing remote-config v"+nextVer+"…", "var(--muted)");
   try{
     let sha = undefined;
-    const g = await fetch(api,{headers:hdrs});
+    const g = await fetch(api+"?t="+Date.now(), {headers:hdrs,cache:"no-store"});
     if(g.ok){const gd=await g.json();sha=gd.sha;}
-    const p = await fetch(api,{method:"PUT",headers:hdrs,body:JSON.stringify({message:`chore(config): update remote-config v${config.configVersion}`,content,sha})});
-    if(!p.ok){const err=await p.text();throw new Error(p.status+" "+err.slice(0,120));}
+    const p = await fetch(api,{method:"PUT",headers:hdrs,body:JSON.stringify({message:`chore(config): update remote-config v${nextVer}`,content,sha})});
+    if(!p.ok){const err=await p.text();throw new Error(p.status+" "+err.slice(0,140));}
+    const res = await p.json();
+    config = payloadCfg;
     document.getElementById("json-preview").textContent = JSON.stringify(config,null,2);
-    toast("✅ Published live! All users will sync automatically.");
-  }catch(e){toast("Publish failed: "+e.message)}
+    const shortSha = (res.commit?.sha||"").slice(0,7);
+    setPubStatus(`✅ Published LIVE (v${nextVer}, commit ${shortSha})! All phones will sync automatically.`, "var(--accent)");
+    toast("✅ Published live v"+nextVer+"!");
+  }catch(e){
+    setPubStatus("❌ Publish failed: "+e.message, "var(--danger)");
+    toast("Publish failed: "+e.message);
+  }
 }
-fillForm(); applyForm(); autoFillLatestRelease(); loadFromLive();
+async function bootAdmin(){
+  fillForm(); applyForm();
+  // Load live config FIRST, then refresh latest release badge cleanly (no race condition!)
+  await loadFromLive(true);
+  try{
+    const rel = await fetchLatestReleaseObj();
+    document.getElementById("st-ver").textContent = "v"+rel.tag;
+    document.getElementById("st-apk").textContent = rel.apk?"APK ready on FreeMovie-Releases":"No APK asset";
+    if((config.latestVersionCode||0) < rel.code){
+      config.latestVersionCode = rel.code;
+      config.latestVersionName = rel.tag;
+      config.apkUrl = rel.apk;
+      fillForm(); applyForm();
+    }
+  }catch(_){}
+}
+bootAdmin();
 </script>
 </body>
 </html>
