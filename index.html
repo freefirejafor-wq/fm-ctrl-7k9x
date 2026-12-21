@@ -611,16 +611,24 @@ async function publishToGitHub(){
   setPubStatus("⏳ Publishing remote-config v"+nextVer+"…", "var(--muted)");
   try{
     let sha = undefined;
+    let liveVer = parseInt(config.configVersion||1,10)||1;
     const g = await fetch(api+"?t="+Date.now(), {headers:hdrs,cache:"no-store"});
-    if(g.ok){const gd=await g.json();sha=gd.sha;}
-    const p = await fetch(api,{method:"PUT",headers:hdrs,body:JSON.stringify({message:`chore(config): update remote-config v${nextVer}`,content,sha})});
+    if(g.ok){
+      const gd=await g.json();
+      sha=gd.sha;
+      try{const cur=JSON.parse(b64ToUtf8(gd.content||""));liveVer=Math.max(liveVer, parseInt(cur.configVersion||1,10)||1);}catch(_){}
+    }
+    const nextVerReal = liveVer + 1;
+    const finalPayload = {...config, configVersion: nextVerReal, updatedAt: new Date().toISOString()};
+    const finalContent = utf8ToB64(JSON.stringify(finalPayload,null,2));
+    const p = await fetch(api,{method:"PUT",headers:hdrs,body:JSON.stringify({message:`chore(config): update remote-config v${nextVerReal}`,content:finalContent,sha})});
     if(!p.ok){const err=await p.text();throw new Error(p.status+" "+err.slice(0,140));}
     const res = await p.json();
-    config = payloadCfg;
+    config = finalPayload;
     document.getElementById("json-preview").textContent = JSON.stringify(config,null,2);
     const shortSha = (res.commit?.sha||"").slice(0,7);
-    setPubStatus(`✅ Published LIVE (v${nextVer}, commit ${shortSha})! All phones will sync automatically.`, "var(--accent)");
-    toast("✅ Published live v"+nextVer+"!");
+    setPubStatus(`✅ Published LIVE (v${nextVerReal}, commit ${shortSha})! FreeMovie v2.32+ syncs in ~1s.`, "var(--accent)");
+    toast("✅ Published live v"+nextVerReal+"!");
   }catch(e){
     setPubStatus("❌ Publish failed: "+e.message, "var(--danger)");
     toast("Publish failed: "+e.message);
