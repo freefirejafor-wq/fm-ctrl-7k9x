@@ -161,10 +161,15 @@
     </div>
 
     <div class="card">
-      <h3>🤖 Automatic Daily Smart Push (Zero Server Needed!)</h3>
-      <div class="switch-row"><span>Auto Daily Trending Movie Notification (like MovieBox DailyRec)</span><input id="f-autopush" type="checkbox" checked /></div>
-      <label>Preferred Hour (0–23 local time)</label>
-      <input id="f-pushhour" type="number" min="0" max="23" value="20" />
+      <h3>🤖 Automatic Smart Push (Exact MovieBox Style • Zero Server!)</h3>
+      <div class="switch-row"><span>Auto Trending Movie Notifications (like MovieBox)</span><input id="f-autopush" type="checkbox" checked /></div>
+      <div class="row">
+        <div><label>Auto Push Interval (hours, 1–24)</label><input id="f-pushint" type="number" min="1" max="24" value="3" /></div>
+        <div><label>Preferred Hour (0–23 local time)</label><input id="f-pushhour" type="number" min="0" max="23" value="20" /></div>
+      </div>
+      <div class="switch-row"><span>Show Next Movie When User Swipes/Removes Notification (deleteIntent)</span><input id="f-repush" type="checkbox" checked /></div>
+      <label>Max Swipe Re-Pushes Per Day (0 = off, default 5)</label>
+      <input id="f-repushmax" type="number" min="0" max="50" value="5" />
     </div>
 
     <div class="card">
@@ -331,6 +336,9 @@ let config = {
   enableSearch: true,
   enableMiniPip: true,
   enableAutoDailyPush: true,
+  autoPushIntervalHours: 3,
+  enableRePushOnDismiss: true,
+  maxDismissRePushPerDay: 5,
   dailyPushHour: 20,
   regionMode: "auto",
   apiBaseOverride: "",
@@ -392,6 +400,9 @@ function fillForm(){
   document.getElementById("a-int").value = config.adIntervalMin ?? 3;
   document.getElementById("a-dl-int").value = config.adDownloadIntervalMin ?? 1;
   document.getElementById("f-autopush").checked = config.enableAutoDailyPush!==false;
+  document.getElementById("f-pushint").value = config.autoPushIntervalHours ?? 3;
+  document.getElementById("f-repush").checked = config.enableRePushOnDismiss!==false;
+  document.getElementById("f-repushmax").value = config.maxDismissRePushPerDay ?? 5;
   document.getElementById("f-pushhour").value = config.dailyPushHour ?? 20;
   document.getElementById("f-region").value = config.regionMode||"auto";
   document.getElementById("f-api").value = config.apiBaseOverride||"";
@@ -442,6 +453,9 @@ function applyForm(){
   config.adIntervalMin = Math.max(0, parseInt(document.getElementById("a-int").value||"3",10));
   config.adDownloadIntervalMin = Math.max(0, parseInt(document.getElementById("a-dl-int").value||"1",10));
   config.enableAutoDailyPush = document.getElementById("f-autopush").checked;
+  config.autoPushIntervalHours = Math.max(1, Math.min(24, parseInt(document.getElementById("f-pushint").value||"3",10)));
+  config.enableRePushOnDismiss = document.getElementById("f-repush").checked;
+  config.maxDismissRePushPerDay = Math.max(0, Math.min(50, parseInt(document.getElementById("f-repushmax").value||"5",10)));
   config.dailyPushHour = parseInt(document.getElementById("f-pushhour").value||"20",10);
   config.regionMode = document.getElementById("f-region").value;
   config.apiBaseOverride = document.getElementById("f-api").value.trim();
